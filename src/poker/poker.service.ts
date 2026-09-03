@@ -33,6 +33,8 @@ export interface PokerRoom {
   players: Map<string, Player>;
   tasks: Task[];
   activeTaskId: string | null;
+  color: string;
+  table: string;
 }
 
 export interface PlayerView {
@@ -62,6 +64,8 @@ export interface RoomView {
   players: PlayerView[];
   tasks: TaskView[];
   activeTaskId: string | null;
+  color: string;
+  table: string;
 }
 
 export interface RoomSummary {
@@ -121,6 +125,8 @@ export class PokerService {
       players: this.getPlayersView(room),
       tasks: room.tasks.map((task) => this.toTaskView(task)),
       activeTaskId: room.activeTaskId,
+      color: room.color,
+      table: room.table,
     };
   }
 
@@ -146,6 +152,8 @@ export class PokerService {
       players: new Map(),
       tasks: [],
       activeTaskId: null,
+      color: 'dark',
+      table: 'mesa3',
     };
     this.rooms.set(roomId, room);
 
@@ -299,6 +307,26 @@ export class PokerService {
     }
     this.removePlayer(roomId, targetUserId);
     return socketIds;
+  }
+
+  updateRoomCustomization(
+    roomId: string,
+    userId: string,
+    color: string | undefined,
+    table: string | undefined,
+  ): void {
+    const room = this.requireRoom(roomId);
+    if (room.createdBy !== userId) {
+      throw new BadRequestException(
+        'Apenas o criador da sala pode personalizar a sala.',
+      );
+    }
+    if (color !== undefined && color.trim()) {
+      room.color = color.trim();
+    }
+    if (table !== undefined && table.trim()) {
+      room.table = table.trim();
+    }
   }
 
   registerSocket(roomId: string, userId: string, socketId: string): void {

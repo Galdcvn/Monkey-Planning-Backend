@@ -17,6 +17,7 @@ import type { ResetTaskInput } from './dto/reset-task.dto.js';
 import type { DeleteTaskInput } from './dto/delete-task.dto.js';
 import type { SelectTaskInput } from './dto/select-task.dto.js';
 import type { RemovePlayerInput } from './dto/remove-player.dto.js';
+import type { UpdateRoomInput } from './dto/update-room.dto.js';
 
 @WebSocketGateway({
   cors: {
@@ -80,6 +81,17 @@ export class PokerGateway {
       socket?.leave(payload.roomId);
       socket?.emit('player:kicked', { roomId: payload.roomId });
     }
+  }
+
+  @SubscribeMessage('room:updateSettings')
+  handleUpdateSettings(@MessageBody() payload: UpdateRoomInput) {
+    this.pokerService.updateRoomCustomization(
+      payload.roomId,
+      payload.userId,
+      payload.color,
+      payload.table,
+    );
+    this.emitRoomUpdate(payload.roomId);
   }
 
   @SubscribeMessage('task:create')
