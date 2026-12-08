@@ -208,6 +208,41 @@ export class PokerService {
     room.activeTaskId = task.id;
   }
 
+  createTasksBatch(
+    roomId: string,
+    items: { title: string; link?: string }[],
+    userId: string,
+  ): void {
+    const room = this.requireRoom(roomId);
+    if (!Array.isArray(items) || items.length === 0) return;
+
+    let firstCreatedId: string | null = null;
+    for (const item of items) {
+      const title = (item.title ?? '').trim();
+      if (!title) continue;
+      const task: Task = {
+        id: randomUUID(),
+        title,
+        link: item.link?.trim() || undefined,
+        votes: new Map(),
+        revealed: false,
+        result: null,
+        createdBy: userId,
+      };
+      for (const playerId of room.players.keys()) {
+        task.votes.set(playerId, null);
+      }
+      room.tasks.push(task);
+      if (!firstCreatedId) {
+        firstCreatedId = task.id;
+      }
+    }
+
+    if (!room.activeTaskId && firstCreatedId) {
+      room.activeTaskId = firstCreatedId;
+    }
+  }
+
   vote(roomId: string, taskId: string, userId: string, card: Card): void {
     const room = this.requireRoom(roomId);
     const task = room.tasks.find((t) => t.id === taskId);

@@ -4,3 +4,14 @@ export interface CreateTaskInput {
   link?: string;
   userId: string;
 }
+
+export interface BatchTaskItem {
+  title: string;
+  link?: string;
+}
+
+export interface CreateTasksBatchInput {
+  roomId: string;
+  tasks: BatchTaskItem[];
+  userId: string;
+}

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   ConnectedSocket,
   MessageBody,
@@ -10,7 +11,10 @@ import { PokerService } from './poker.service.js';
 import type { CreateRoomInput } from './dto/create-room.dto.js';
 import type { JoinRoomInput } from './dto/join-room.dto.js';
 import type { LeaveRoomInput } from './dto/leave-room.dto.js';
-import type { CreateTaskInput } from './dto/create-task.dto.js';
+import type {
+  CreateTaskInput,
+  CreateTasksBatchInput,
+} from './dto/create-task.dto.js';
 import type { VoteInput } from './dto/vote.dto.js';
 import type { RevealTaskInput } from './dto/reveal-task.dto.js';
 import type { ResetTaskInput } from './dto/reset-task.dto.js';
@@ -18,6 +22,9 @@ import type { DeleteTaskInput } from './dto/delete-task.dto.js';
 import type { SelectTaskInput } from './dto/select-task.dto.js';
 import type { RemovePlayerInput } from './dto/remove-player.dto.js';
 import type { UpdateRoomInput } from './dto/update-room.dto.js';
+import type { ThrowEmojiInput } from './dto/throw-emoji.dto.js';
+
+const ALLOWED_THROW_EMOJIS = new Set(['🍌', '💩']);
 
 @WebSocketGateway({
   cors: {
@@ -105,6 +112,16 @@ export class PokerGateway {
     this.emitRoomUpdate(payload.roomId);
   }
 
+  @SubscribeMessage('task:createBatch')
+  handleTaskCreateBatch(@MessageBody() payload: CreateTasksBatchInput) {
+    this.pokerService.createTasksBatch(
+      payload.roomId,
+      payload.tasks,
+      payload.userId,
+    );
+    this.emitRoomUpdate(payload.roomId);
+  }
+
   @SubscribeMessage('task:vote')
   handleTaskVote(@MessageBody() payload: VoteInput) {
     this.pokerService.vote(
@@ -138,6 +155,21 @@ export class PokerGateway {
   handleTaskDelete(@MessageBody() payload: DeleteTaskInput) {
     this.pokerService.deleteTask(payload.roomId, payload.taskId);
     this.emitRoomUpdate(payload.roomId);
+  }
+
+  @SubscribeMessage('player:throw')
+  handlePlayerThrow(@MessageBody() payload: ThrowEmojiInput) {
+    const room = this.pokerService.getRoom(payload?.roomId);
+    if (!room) return;
+    if (!ALLOWED_THROW_EMOJIS.has(payload.emoji)) return;
+    if (!room.players.has(payload.targetUserId)) return;
+
+    this.server.to(payload.roomId).emit('player:thrown', {
+      id: randomUUID(),
+      fromUserId: payload.fromUserId,
+      targetUserId: payload.targetUserId,
+      emoji: payload.emoji,
+    });
   }
 
   private emitRoomUpdate(roomId: string): void {
